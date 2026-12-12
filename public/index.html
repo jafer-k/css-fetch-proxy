@@ -191,7 +191,6 @@ function diffUrls(newList, oldList) {
 function extractNewViggle() {
 return diffUrls(window.newViggle, window.dldViggle);
 }
-
 const downloadedViggle = [
   "https://viggle.ai/meme/app/assets/Video-CunrSJ3y.css",
   "https://viggle.ai/meme/app/assets/index-hlhbJttU.css",
@@ -242,8 +241,19 @@ const downloadedViggle = [
   "https://viggle.ai/meme/app/assets/CanvasSearch-CtqtQVcO.css",
   "https://viggle.ai/meme/app/assets/HeroTitle-B3rHWL2w.css",
   "https://viggle.ai/meme/app/assets/MotionEditDialogs-BgICqEks.css",
-  "https://viggle.ai/meme/app/assets/MixView-C0n3Bm7b.css"
+  "https://viggle.ai/meme/app/assets/MixView-C0n3Bm7b.css",
+  "https://viggle.ai/meme/app/assets/index-74aVuV1T.css",
+  "https://viggle.ai/meme/app/assets/AppPageFrame-CD-Bdjkp.css",
+  "https://viggle.ai/meme/app/assets/MyGamesGrid-CURbdAaf.css",
+  "https://viggle.ai/meme/app/assets/RemakeLibraryView-D2gnwcks.css",
+  "https://viggle.ai/meme/app/assets/Slider-DdXgDHkL.css",
+  "https://viggle.ai/meme/app/assets/ModelPreviewCard-C4iZ5JZO.css",
+  "https://viggle.ai/meme/app/assets/ImageGenView-bbGuPiTC.css",
+  "https://viggle.ai/meme/app/assets/FrameEditor-D7-r-kQn.css",
+  "https://viggle.ai/meme/app/assets/VideoGenView-DUzsDt_H.css",
+  "https://viggle.ai/meme/app/assets/RemakeChat-DzAxfHlV.css"
 ];
+
 window.dldViggle = downloadedViggle;
 </script>
 
@@ -829,7 +839,9 @@ extractBtn.addEventListener('click', async () => {
       window.newViggle = urls;
       const onlyInNew = extractNewViggle();
       stylesheetUrls = onlyInNew;
+      extractedCode.textContent = stylesheetUrls.length ? stylesheetUrls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${getFilenameFromUrl(displayUrl(u))}`).join('\n') : '(no stylesheet links found)';
     }
+    // getFilenameFromUrl
     // console.log(onlyInNew);
  
   } catch (err) {
