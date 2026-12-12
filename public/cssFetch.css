@@ -1,0 +1,615 @@
+
+  /* =========================================
+     1. IMPORTS & BASE RESETS
+     ========================================= */
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { 
+    font-family: 'Inter', sans-serif; 
+  }
+  
+  body { 
+    -webkit-font-smoothing: antialiased; 
+    transition: background-color 0.3s, color 0.3s;
+  }
+  
+  main { 
+    transition: background 0.3s; 
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 3px; height: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #FFB347, #FF8C00, #CC5500); }
+  .dark ::-webkit-scrollbar-track { background: #1a1a1a; }
+
+  /* =========================================
+     2. THEME VARIABLES
+     ========================================= */
+  /* --- DARK THEME --- */
+  :root.dark {
+    /* Layout */
+    --bg-base: #18181b;
+    --bg-surface: #27272a;
+    --bg-deep: #09090b;
+    --text-main: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --border-color: #333333;
+    --shadow-dark: rgba(0, 0, 0, 0.8);
+    --shadow-light: rgba(255, 255, 255, 0.05);
+    
+    /* Code Viewer */
+    --code-bg: #000000;
+    --code-text: #a1a1aa;
+    --code-border: #333333;
+    --btn-bg: #3f3f46;
+    --btn-text: #ffffff;
+    
+    /* Bevel Shared Shadows */
+    --bev-sh-dark: rgba(0, 0, 0, 0.8);
+    --bev-sh-light: rgba(255, 255, 255, 0.15);
+    --bev-sh-deep: rgba(0, 0, 0, 0.95);
+    
+    /* Bevel Specific Colors */
+    --bev-window-outer: #3f3f46;
+    --bev-window-inner: #121212;
+    --bev-card-bg-1: #2f2f35;
+    --bev-card-bg-2: #242429;
+    --bev-neumorphic-bg: #18181b;
+    --bev-metal-bg-1: #3f3f46;
+    --bev-metal-bg-2: #18181b;
+    --bev-metal-border: #52525b;
+    --bev-glass-bg: rgba(255, 255, 255, 0.1);
+    
+    /* Demo Box Variables */
+    --demo-bg: #27272a;
+    --demo-border: #3f3f46;
+  }
+  
+  /* --- LIGHT THEME --- */
+  :root.light {
+    /* Layout */
+    --bg-base: #e4e4e7;
+    --bg-surface: #f4f4f5;
+    --bg-deep: #d4d4d8;
+    --text-main: #18181b;
+    --text-muted: #52525b;
+    --border-color: #d4d4d8;
+    --shadow-dark: rgba(0, 0, 0, 0.15);
+    --shadow-light: rgba(255, 255, 255, 0.8);
+    
+    /* Code Viewer */
+    --code-bg: #f4f4f5;
+    --code-text: #18181b;
+    --code-border: #d4d4d8;
+    --btn-bg: #d4d4d8;
+    --btn-text: #18181b;
+    
+    /* Bevel Shared Shadows (softer for light mode) */
+    --bev-sh-dark: rgba(0, 0, 0, 0.15);
+    --bev-sh-light: rgba(255, 255, 255, 0.9);
+    --bev-sh-deep: rgba(0, 0, 0, 0.25);
+    
+    /* Bevel Specific Colors */
+    --bev-window-outer: #d4d4d8;
+    --bev-window-inner: #a1a1aa;
+    --bev-card-bg-1: #f4f4f5;
+    --bev-card-bg-2: #e4e4e7;
+    --bev-neumorphic-bg: #e4e4e7;
+    --bev-metal-bg-1: #f4f4f5;
+    --bev-metal-bg-2: #d4d4d8;
+    --bev-metal-border: #a1a1aa;
+    --bev-glass-bg: rgba(0, 0, 0, 0.05);
+    
+    /* Demo Box Variables */
+    --demo-bg: #ffffff;
+    --demo-border: #e4e4e7;
+  }
+
+  /* =========================================
+     3. UTILITIES & ANIMATIONS
+     ========================================= */
+  .gradient-bg { 
+    background: linear-gradient(135deg, #FFB347 0%, #FF8C00 50%, #CC5500 100%); 
+  }
+  
+  .gradient-text { 
+    background: linear-gradient(90deg, #FFB347, #FF8C00, #CC5500); 
+    -webkit-background-clip: text; 
+    -webkit-text-fill-color: transparent; 
+  }
+  
+  .scene-tag { 
+    font-size: 9px; 
+    letter-spacing: 0.05em; 
+  }
+  
+  .print-preview { 
+    transform-origin: top center; 
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes spinCube {
+    0% { transform: rotateX(-20deg) rotateY(0deg); }
+    100% { transform: rotateX(-20deg) rotateY(360deg); }
+  }
+
+  @keyframes clock-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.15; }
+  }
+
+  .animate-clock-blink {
+    animation: clock-blink 1s step-end infinite;
+  }
+
+  /* =========================================
+     4. LAYOUT & HEADER COMPONENTS
+     ========================================= */
+  /* --- Header Gradients & Bevels --- */
+  :root.dark .header-gradient {
+    background: linear-gradient(180deg, #27272a 0%, #09090b 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  :root.light .header-gradient {
+    background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  }
+
+  :root.dark .header-bevel {
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      0 8px 16px -2px rgba(0, 0, 0, 0.8),
+      0 3px 6px -1px rgba(0, 0, 0, 0.5);
+  }
+  :root.light .header-bevel {
+    box-shadow: 
+      inset 0 2px 0 rgba(255, 255, 255, 1),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.1),
+      0 6px 12px -2px rgba(0, 0, 0, 0.2),
+      0 2px 4px -1px rgba(0, 0, 0, 0.15);
+  }
+  .header-bevel { 
+    z-index: 40; 
+  }
+
+  .header-elevated {
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 4px 12px rgba(0, 0, 0, 0.4),
+      0 2px 4px rgba(0, 0, 0, 0.2);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  /* --- Logo --- */
+  .logo {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 10px;
+    letter-spacing: -0.5px;
+    transition: all 0.3s ease;
+  }
+  :root.dark .logo {
+    background: linear-gradient(135deg, #FFB347 0%, #FF8C00 50%, #CC5500 100%);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 
+      inset 0 2px 3px rgba(255, 255, 255, 0.6),
+      inset 0 -2px 3px rgba(0, 0, 0, 0.3),
+      0 4px 6px -1px rgba(0, 0, 0, 0.6);
+  }
+  :root.light .logo {
+    background: #ffffff;
+    color: #CC5500;
+    border: 2px solid #FF8C00;
+    box-shadow: 
+      inset 0 2px 4px rgba(255, 255, 255, 1),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.05),
+      0 4px 6px -1px rgba(0, 0, 0, 0.15),
+      0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  /* =========================================
+     5. TABS & PANELS
+     ========================================= */
+  .tab-btn.active { 
+    border-left: 2px solid #FF8C00; 
+    background: rgba(255, 140, 0, 0.08); 
+  }
+  .tab-btn:not(.active) {
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), 0 8px 16px -2px rgba(0, 0, 0, 0.5), 0 3px 6px -1px rgba(255, 255, 255, 0.5);
+    border-top: 0.5px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px !important;
+  }
+
+  .panel {
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+  }
+  .panel.active {
+    display: flex;
+  }
+
+  /* --- Panel Header (Raised) --- */
+  .panel-header {
+    position: relative;
+    border-radius: 0 6px 6px 0; 
+    padding: 6px 8px; 
+    transform: translateY(-2px); 
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s;
+    margin-bottom: 12px; 
+    border-left: 3px solid; /* Merged from original */
+  }
+  .panel-header > div {
+    margin-bottom: 0 !important;
+  }
+  .panel-header:hover {
+    transform: translateY(-4px);
+  }
+
+  :root.dark .panel-header {
+    background: linear-gradient(to bottom, #52525b 0%, #18181b 100%);
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 8px 16px -2px rgba(0, 0, 0, 0.9),
+      0 3px 6px -1px rgba(0, 0, 0, 0.8);
+  }
+  :root.dark .panel-header:hover {
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 12px 20px -3px rgba(0, 0, 0, 0.95),
+      0 5px 8px -2px rgba(0, 0, 0, 0.8);
+  }
+
+  :root.light .panel-header {
+    background: linear-gradient(to bottom, #ffffff 0%, #e4e4e7 100%);
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 6px 12px -2px rgba(0, 0, 0, 0.15),
+      0 2px 4px -1px rgba(0, 0, 0, 0.1);        
+  }
+  :root.light .panel-header:hover {
+    box-shadow: 
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 10px 15px -3px rgba(0, 0, 0, 0.2),
+      0 4px 6px -2px rgba(0, 0, 0, 0.1);
+  }
+
+  /* =========================================
+     6. BEVEL DEMOS (1-5)
+     ========================================= */
+  /* 1. Deep Recessed Window */
+  .bevel-window-outer {
+    width: 100%;
+    height: 25px;
+    background-color: var(--bev-window-outer);
+    padding: 6px;
+    border-radius: 4px;
+    transition: box-shadow 0.3s ease, background-color 0.3s ease;
+    box-shadow:
+      inset 2px 2px 4px var(--bev-sh-light),
+      inset -2px -2px 4px var(--bev-sh-dark),
+      0 20px 30px -10px var(--bev-sh-dark);
+  }
+  .bevel-window-inner {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bev-window-inner);
+    border-radius: 2px;
+    transition: box-shadow 0.3s ease;
+    box-shadow:
+      inset 15px 15px 20px var(--bev-sh-deep),
+      inset -2px -2px 5px var(--bev-sh-light),
+      inset 0 0 30px var(--bev-sh-deep);
+  }
+  .bevel-window-outer:hover {
+    box-shadow: none;
+  }
+  .bevel-window-outer:hover .bevel-window-inner {
+    box-shadow: none;
+  }
+
+  /* 2. Raised Card */
+  .bevel-card {
+    width: 220px;
+    height: 220px;
+    background: linear-gradient(145deg, var(--bev-card-bg-1), var(--bev-card-bg-2));
+    border-radius: 16px;
+    transition: background 0.3s;
+    box-shadow:
+      10px 10px 20px var(--bev-sh-dark),
+      -5px -5px 15px var(--bev-sh-light),
+      inset 1px 1px 1px var(--bev-sh-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-muted);
+  }
+
+  /* 3. Neumorphic Pressed Button */
+  .bevel-neumorphic {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: var(--bev-neumorphic-bg);
+    transition: background 0.3s;
+    box-shadow:
+      inset 8px 8px 16px var(--bev-sh-dark),
+      inset -8px -8px 16px var(--bev-sh-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-muted);
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  /* 4. Glossy Glass Bevel */
+  .bevel-glass {
+    width: 200px;
+    height: 200px;
+    border-radius: 20px;
+    background: var(--bev-glass-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--bev-sh-light);
+    transition: background 0.3s, border-color 0.3s;
+    box-shadow:
+      inset 2px 2px 5px var(--bev-sh-light),
+      inset -2px -2px 10px var(--bev-sh-dark),
+      0 15px 35px var(--bev-sh-dark);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* 5. Chunky Metallic */
+  .bevel-metallic {
+    width: 200px;
+    height: 200px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--bev-metal-bg-1) 0%, var(--bev-metal-bg-2) 100%);
+    border: 4px solid var(--bev-metal-border);
+    transition: background 0.3s, border-color 0.3s;
+    box-shadow:
+      inset 4px 4px 0px var(--bev-sh-light),
+      inset -6px -6px 0px var(--bev-sh-dark),
+      8px 8px 0px var(--bev-sh-dark);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* =========================================
+     7. TAXONOMY DEMOS (6-10)
+     ========================================= */
+  .demo-box {
+    width: 200px;
+    height: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 800px;
+    position: relative;
+  }
+
+  /* 6. Perspective */
+  .p-card {
+    width: 140px;
+    height: 140px;
+    background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    border-radius: 12px;
+    transform: rotateY(25deg) rotateX(10deg);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: -10px 10px 20px rgba(0,0,0,0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: bold;
+  }
+  .p-card:hover {
+    transform: rotateY(0deg) rotateX(0deg);
+  }
+
+  /* 7. Extrusion */
+  .p-extrude-btn {
+    width: 120px;
+    height: 50px;
+    background: #ef4444;
+    color: white;
+    font-weight: 900;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 
+      0px 2px 0 #b91c1c,
+      0px 4px 0 #b91c1c,
+      0px 6px 0 #b91c1c,
+      0px 8px 0 #b91c1c,
+      0px 10px 10px rgba(0,0,0,0.5);
+    transition: all 0.1s ease;
+    transform: translateY(-4px);
+  }
+
+
+.jfr-btn.small {
+  width: 100%;
+  height: 30px;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0px 8px;
+  pointer-events: all;
+  background: #ef4444;
+  box-shadow: 0px 2px 0, 0px 4px 0 #b91c1c, 0px 5px 5px rgba(0,0,0,0.5);
+cursor: pointer;
+color: white;
+border: none;
+transition: all 0.1s ease;
+transform: translateY(-4px);
+position: relative;
+border-radius: 8px;
+}
+.jfr-btn.small:disabled {
+box-shadow: 0px 1px 0 #b91c1c, 0px 0px 5px rgba(0,0,0,0.5);
+cursor: none;
+pointer-events: none;
+background: grey;
+color: var(--bev-window-outer);
+opacity:0.6;
+}
+jfr-btn:not(:disable):active {
+transform: translateY(2px);
+box-shadow: 0px 2px 0 #b91c1c, 0px 4px 0 #b91c1c, 0px 5px 5px rgba(0, 0, 0, 0.5);
+}
+  /* 8. Elevation */
+  .p-elevation-card {
+    width: 140px;
+    height: 140px;
+    background: var(--bg-surface);
+    border-radius: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-main);
+    font-weight: bold;
+    box-shadow: 0px 10px 20px rgba(0,0,0,0.2);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+  }
+  .p-elevation-card:hover {
+    transform: translateY(-15px);
+    box-shadow: 0px 25px 35px rgba(0,0,0,0.4);
+  }
+
+  /* 9. Clipping */
+  .p-clip-wrapper {
+    filter: drop-shadow(0px 15px 10px rgba(0,0,0,0.4));
+    transition: transform 0.3s ease;
+  }
+  .p-clip-wrapper:hover {
+    transform: translateY(-5px);
+  }
+  .p-clip-hex {
+    width: 140px;
+    height: 160px;
+    background: linear-gradient(135deg, #10b981, #047857);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: bold;
+  }
+
+  /* 10. True 3D Cube */
+  .p-cube-scene {
+    width: 100px;
+    height: 100px;
+    perspective: 600px;
+  }
+  .p-cube {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(45deg);
+    animation: spinCube 6s infinite linear;
+    will-change: transform;
+  }
+  .p-cube-face {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    background: rgba(192, 132, 252, 0.9);
+    border: 2px solid #a855f7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    color: white;
+    font-size: 12px;
+    backface-visibility: hidden;
+  }
+  .face-front  { transform: translateZ(50px); }
+  .face-back   { transform: rotateY(180deg) translateZ(50px); }
+  .face-right  { transform: rotateY(90deg) translateZ(50px); }
+  .face-left   { transform: rotateY(-90deg) translateZ(50px); }
+  .face-top    { transform: rotateX(90deg) translateZ(50px); }
+  .face-bottom { transform: rotateX(-90deg) translateZ(50px); }
+
+  /* =========================================
+     8. CODE VIEWER
+     ========================================= */
+  pre {
+    padding: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    height: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px !important;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    transition: color 0.3s;
+  }
+.sub-overlay{
+opacity: 0.7;
+display:block;
+visibility: visible;
+}
+.sub-panel.active .sub-overlay {
+opacity: 0;
+display:none;
+visibility: hidden;
+}
+.sub-panel:not(.active) .panel-header{
+border:none;
+border-left:none!important;
+}
+
+.upload-btn {
+aspect-ratio: 1/1;
+border-radius: 50%;
+background: var(--bev-neumorphic-bg);
+transition: background 0.3s;
+box-shadow: inset 8px 8px 16px var(--bev-sh-dark), inset -8px -8px 16px var(--bev-sh-light);
+display: flex;
+justify-content: center;
+align-items: center;
+color: var(--text-muted);
+font-weight: bold;
+letter-spacing: 2px;
+}
+.upload-btn:active{
+box-shadow: inset -8px -8px 16px var(--bev-sh-dark), outset 0px 8px 16px var(--bev-sh-light);
+}
+* {
+-webkit-user-select: none;
+-moz-user-select: none;
+-ms-user-select: none;
+user-select: none;
+-webkit-touch-callout: none;
+-webkit-tap-highlight-color: transparent;
+-webkit-user-drag: none;
+touch-action: pan-x pan-y;
+-webkit-text-size-adjust: 100%;
+text-size-adjust: 100%;
+}
+#progress{
+height:100%;
+width:0%;
+background: lightgreen;
+}
+
