@@ -91,9 +91,10 @@
 </div>
 
 <div class="code bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 px-2 py-1 flex-0 flex flex-col overflow-hidden">
-<div class="flex justify-between gap-2 p-1 rounded flex-1 min-h-0">
+<div class="flex justify-between gap-1 p-1 rounded flex-1 min-h-0">
 <button class="jfr-btn small" disabled>Fetch CSS</button>
 <button class="jfr-btn small" disabled>Merge</button>
+<button class="jfr-btn small" disabled>Assets</button>
 <button class="jfr-btn small" disabled>Download</button>
 </div>
 </div>
@@ -160,9 +161,6 @@ setInterval(updateClock, 1000);
 /* =========================================================
    CSS href extractor module (inlined)
    ========================================================= */
-// const test = "https://css-fetch-proxy.vercel.app/api/proxy?url=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-
-
 const PROXY_BASE = 'https://css-fetch-proxy.vercel.app/api/proxy';
 
 const STYLESHEET_REL_RE = /(?:^|\s)stylesheet(?:\s|$)/i;
@@ -240,6 +238,184 @@ async function extractStylesheetUrls(input, options = {}) {
 }
 
 /* =========================================================
+   CSS asset extractor module (inlined)
+   ========================================================= */
+const ASSET_URL_RE      = /url\(\s*(?:"([^"]*)"|'([^']*)'|((?:[^)\\]|\\.)*?))\s*\)/gi;
+const ASSET_IMPORT_RE   = /@import\s+(?:"([^"]+)"|'([^']+)')/gi;
+const ASSET_IMAGESET_RE = /(?:-webkit-)?image-set\(/gi;
+const ASSET_DATA_RE     = /^data:/i;
+const IMAGE_PROP_RE     = /^(background|border-image|list-style|mask|content)\b/i;
+
+function assetResolveUrl(href, base) {
+  if (!base) return href;
+  if (ASSET_DATA_RE.test(href)) return href;
+  if (href.startsWith('//')) {
+    const proto = typeof location !== 'undefined' ? location.protocol : 'https:';
+    return proto + href;
+  }
+  try { return new URL(href, base).href; } catch { return href; }
+}
+
+function assetIsAfterImport(css, idx) {
+  let start = 0;
+  for (let j = idx - 1; j >= 0; j--) {
+    const c = css[j];
+    if (c === ';' || c === '{' || c === '}') { start = j + 1; break; }
+  }
+  return /@import\b/i.test(css.slice(start, idx));
+}
+
+function assetFindDeclaration(css, idx) {
+  let start = 0;
+  for (let j = idx - 1; j >= 0; j--) {
+    const c = css[j];
+    if (c === ';' || c === '{' || c === '}') { start = j + 1; break; }
+  }
+  const m = css.slice(start, idx).match(/([a-zA-Z-]+)\s*:/);
+  return m ? m[1].toLowerCase() : null;
+}
+
+function assetFindAtRule(css, idx) {
+  let depth = 0;
+  for (let j = idx - 1; j >= 0; j--) {
+    const c = css[j];
+    if (c === '}') depth++;
+    else if (c === '{') {
+      if (depth === 0) {
+        const at = css.slice(0, j).match(/@([a-zA-Z-]+)[^{;]*$/);
+        return at ? at[1].toLowerCase() : null;
+      }
+      depth--;
+    }
+  }
+  return null;
+}
+
+function assetReadBalancedParens(css, openIdx) {
+  if (css[openIdx] !== '(') return null;
+  let depth = 1, inStr = null;
+  for (let i = openIdx + 1; i < css.length; i++) {
+    const c = css[i];
+    if (inStr) {
+      if (c === '\\') { i++; continue; }
+      if (c === inStr) inStr = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { inStr = c; continue; }
+    if (c === '(') depth++;
+    else if (c === ')') {
+      depth--;
+      if (depth === 0) return css.slice(openIdx + 1, i);
+    }
+  }
+  return null;
+}
+
+function assetClassify(property, atRule) {
+  if (atRule === 'import' || property === '@import') return 'import';
+  if (atRule === 'font-face') return 'font';
+  if (!property) return 'other';
+  if (IMAGE_PROP_RE.test(property)) return 'image';
+  return 'other';
+}
+
+function extractCssAssets(cssText, options = {}) {
+  if (typeof cssText !== 'string' || !cssText) return [];
+
+  const { baseUrl, includeDataUris = false, dedupe = true, sourceUrl = null } = options;
+
+  const assets = [];
+  const seen = dedupe ? new Set() : null;
+
+  const emit = (raw, property, atRule) => {
+    raw = (raw || '').trim();
+    if (!raw) return;
+    if (!includeDataUris && ASSET_DATA_RE.test(raw)) return;
+    const resolved = assetResolveUrl(raw, baseUrl);
+    if (seen) {
+      if (seen.has(resolved)) return;
+      seen.add(resolved);
+    }
+    assets.push({
+      url: raw,
+      resolved,
+      type: assetClassify(property, atRule),
+      property,
+      atRule,
+      source: sourceUrl,
+    });
+  };
+
+  let m;
+
+  ASSET_URL_RE.lastIndex = 0;
+  while ((m = ASSET_URL_RE.exec(cssText))) {
+    const raw = m[1] ?? m[2] ?? m[3] ?? '';
+    const isImport = assetIsAfterImport(cssText, m.index);
+    const property = isImport ? '@import' : assetFindDeclaration(cssText, m.index);
+    const atRule   = isImport ? 'import'   : assetFindAtRule(cssText, m.index);
+    emit(raw, property, atRule);
+  }
+
+  ASSET_IMPORT_RE.lastIndex = 0;
+  while ((m = ASSET_IMPORT_RE.exec(cssText))) {
+    emit(m[1] ?? m[2] ?? '', '@import', 'import');
+  }
+
+  ASSET_IMAGESET_RE.lastIndex = 0;
+  while ((m = ASSET_IMAGESET_RE.exec(cssText))) {
+    const openIdx = m.index + m[0].length - 1;
+    const inner = assetReadBalancedParens(cssText, openIdx);
+    if (!inner) continue;
+    const stripped = inner.replace(ASSET_URL_RE, '');
+    const STR_RE = /"([^"]*)"|'([^']*)'/g;
+    let sm;
+    while ((sm = STR_RE.exec(stripped))) {
+      const raw = sm[1] ?? sm[2] ?? '';
+      const property = assetFindDeclaration(cssText, m.index);
+      const atRule   = assetFindAtRule(cssText, m.index);
+      emit(raw, property, atRule);
+    }
+  }
+
+  return assets;
+}
+
+function extractCssAssetsFromSheets(sheets, options = {}) {
+  const { dedupe = true, ...rest } = options;
+  const all = [];
+  const seen = dedupe ? new Set() : null;
+
+  for (const sheet of sheets || []) {
+    if (!sheet || sheet.error || typeof sheet.text !== 'string') continue;
+    const sheetBase   = sheet.resolved || sheet.url || rest.baseUrl;
+    const sheetSource = sheet.resolved || sheet.url || null;
+    const found = extractCssAssets(sheet.text, {
+      ...rest,
+      baseUrl: sheetBase,
+      sourceUrl: sheetSource,
+      dedupe: false,
+    });
+    for (const a of found) {
+      if (seen) {
+        if (seen.has(a.resolved)) continue;
+        seen.add(a.resolved);
+      }
+      all.push(a);
+    }
+  }
+  return all;
+}
+
+function groupAssetsByType(assets) {
+  const groups = { import: [], font: [], image: [], other: [] };
+  for (const a of assets || []) {
+    (groups[a.type] || groups.other).push(a);
+  }
+  return groups;
+}
+
+/* =========================================================
    UI wiring
    ========================================================= */
 const uploadBtn       = document.querySelector('.upload-btn');
@@ -249,7 +425,8 @@ const jfrButtons      = document.querySelectorAll('#panel-1 .jfr-btn.small');
 const extractBtn      = jfrButtons[0];
 const fetchBtn        = jfrButtons[1];
 const mergeBtn        = jfrButtons[2];
-const downloadBtn     = jfrButtons[3];
+const assetsBtn       = jfrButtons[3];
+const downloadBtn     = jfrButtons[4];
 const extractedPre    = document.getElementById('extracted');
 const extractedCode   = extractedPre.querySelector('code');
 const fetchedPre      = document.getElementById('fetched');
@@ -263,8 +440,9 @@ const copyBtn         = document.getElementById('copy');
 
 let uploadedFile   = null;
 let stylesheetUrls = [];
-let fetchedSheets  = [];   /* { raw, resolved, text } | { raw, resolved, error } */
+let fetchedSheets  = [];
 let mergedCss      = '';
+let extractedAssets = [];
 let isFetching     = false;
 
 /* --- hidden file input --- */
@@ -329,11 +507,15 @@ function buildMergedFilename() {
   return `${base}-merged.css`;
 }
 
-/* reset downstream stages (merge/download/copy) */
 function resetMergedState() {
   mergedCss = '';
   downloadBtn.disabled = true;
   copyBtn.disabled = true;
+}
+
+function resetAssetsState() {
+  extractedAssets = [];
+  assetsBtn.disabled = true;
 }
 
 /* --- upload --- */
@@ -348,7 +530,6 @@ fileInput.addEventListener('change', () => {
   uploadLabel.textContent = shortName;
   uploadIcon.className = 'fas fa-file-code text-[29px] text-gray-600 dark:text-gray-400';
 
-  /* reset ALL downstream state */
   stylesheetUrls = [];
   fetchedSheets  = [];
   extractedPre.classList.add('hidden');
@@ -359,6 +540,7 @@ fileInput.addEventListener('change', () => {
   fetchBtn.disabled    = true;
   mergeBtn.disabled    = true;
   resetMergedState();
+  resetAssetsState();
   setActivePanel(0);
 });
 
@@ -379,6 +561,7 @@ extractBtn.addEventListener('click', async () => {
     progressEl.style.width = '0%';
     mergeBtn.disabled = true;
     resetMergedState();
+    resetAssetsState();
 
     extractedCode.textContent = urls.length
       ? urls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${displayUrl(u)}`).join('\n')
@@ -398,7 +581,7 @@ extractBtn.addEventListener('click', async () => {
   }
 });
 
-/* --- fetch css (load every sheet into memory) --- */
+/* --- fetch css --- */
 fetchBtn.addEventListener('click', async () => {
   if (isFetching || !stylesheetUrls.length) return;
   isFetching = true;
@@ -408,6 +591,7 @@ fetchBtn.addEventListener('click', async () => {
   fetchedCode.textContent = '';
   progressEl.style.width = '0%';
   resetMergedState();
+  resetAssetsState();
 
   const baseUrl = (baseUrlInput.value || '').trim();
   const total = stylesheetUrls.length;
@@ -433,10 +617,8 @@ fetchBtn.addEventListener('click', async () => {
       if (resolved.toLowerCase().startsWith('data:')) {
         text = await dataUriToBlob(resolved).text();
       } else {
-        // const res = await fetch(resolved, { mode: 'cors', credentials: 'omit' });
         const proxyUrl = `${PROXY_BASE}?url=${encodeURIComponent(resolved)}`;
         const res = await fetch(proxyUrl, { method: 'GET' });
-        
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         text = await res.text();
       }
@@ -451,13 +633,14 @@ fetchBtn.addEventListener('click', async () => {
     progressEl.style.width = `${((i + 1) / total) * 100}%`;
   }
 
-  logLine(`\nFetched ${ok}/${total} sheet(s), ${fail} failed. Ready to merge.`);
+  logLine(`\nFetched ${ok}/${total} sheet(s), ${fail} failed. Ready to merge or extract assets.`);
   isFetching = false;
   fetchBtn.disabled = false;
   mergeBtn.disabled = ok === 0;
+  assetsBtn.disabled = ok === 0;
 });
 
-/* --- merge (combine in-memory fetched sheets into #fetched) --- */
+/* --- merge --- */
 mergeBtn.addEventListener('click', () => {
   if (!fetchedSheets.length) return;
 
@@ -480,8 +663,6 @@ mergeBtn.addEventListener('click', () => {
     `${ok} sheet(s) ok, ${fail} failed — ${new Date().toISOString()} */\n\n`;
 
   mergedCss = header + parts.join('\n');
-
-  /* show merged CSS in #fetched (this is the preview of what gets downloaded/copied) */
   fetchedCode.textContent = mergedCss;
   fetchedPre.scrollTop = 0;
 
@@ -489,7 +670,42 @@ mergeBtn.addEventListener('click', () => {
   copyBtn.disabled = false;
 });
 
-/* --- download (save the already-merged CSS) --- */
+/* --- assets --- */
+assetsBtn.addEventListener('click', () => {
+  if (!fetchedSheets.length) return;
+
+  extractedAssets = extractCssAssetsFromSheets(fetchedSheets, {
+    includeDataUris: false,
+    dedupe: true,
+  });
+
+  if (!extractedAssets.length) {
+    fetchedCode.textContent = '(no assets found in fetched stylesheets)';
+    fetchedPre.scrollTop = 0;
+    return;
+  }
+
+  const groups = groupAssetsByType(extractedAssets);
+  const okSheets = fetchedSheets.filter(s => !s.error).length;
+  const lines = [];
+  lines.push(`=== ${extractedAssets.length} unique asset(s) from ${okSheets} sheet(s) ===\n`);
+
+  const ORDER = ['import', 'font', 'image', 'other'];
+  for (const type of ORDER) {
+    const list = groups[type];
+    if (!list || !list.length) continue;
+    lines.push(`── ${type} (${list.length}) ──`);
+    list.forEach((a, i) => {
+      lines.push(`${String(i + 1).padStart(2, '0')}. ${displayUrl(a.resolved)}`);
+    });
+    lines.push('');
+  }
+
+  fetchedCode.textContent = lines.join('\n');
+  fetchedPre.scrollTop = 0;
+});
+
+/* --- download --- */
 downloadBtn.addEventListener('click', () => {
   if (!mergedCss) return;
   triggerDownload(
@@ -510,7 +726,6 @@ copyBtn.addEventListener('click', async () => {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(mergedCss);
     } else {
-      /* fallback for non-secure contexts / older browsers */
       const ta = document.createElement('textarea');
       ta.value = mergedCss;
       ta.style.position = 'fixed';
@@ -543,5 +758,6 @@ themeToggle.addEventListener('click', () => {
   themeIcon.className = nowDark ? 'fas fa-moon' : 'fas fa-sun';
 });
 </script>
+
 </body>
 </html>
