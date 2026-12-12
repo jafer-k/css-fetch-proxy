@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.1, maximum-scale=1, user-scalable=yes">
+<title>CSS Fetcher</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          'ebs-orange-light': '#FFB347',
+          'ebs-orange': '#FF8C00',
+          'ebs-orange-dark': '#CC5500'
+        },
+        fontSize: {
+          '2xs': '0.65rem',
+          '3xs': '0.55rem'
+        }
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="cssFetch.css">
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 overflow-hidden h-full">
+
+<header class="fixed top-0 left-0 right-0 h-9 header-gradient text-gray-800 dark:text-white flex items-center justify-between px-3 z-30 header-bevel">
+<div class="flex items-center space-x-2">
+<div class="logo">
+<span>CSS</span>
+</div>
+<span class="text-base font-semibold tracking-tight">CSS href Extractor and Downloader</span>
+</div>
+<div class="flex items-center space-x-3">
+<!-- Theme Toggle Button -->
+<button id="themeToggle" class="h-6 w-6 text-gray-600 dark:text-white/80 transition rounded-full header-elevated flex items-center justify-center text-xs">
+<i id="themeIcon" class="fas fa-moon"></i>
+</button>
+</div>
+</header>
+
+<div class="flex pt-9 pb-9 h-full overflow-hidden">
+<main class="flex-1 min-h-0 overflow-hidden p-3">
+
+<div id="panel-1" class="panel h-full flex-col min-h-0 overflow-hidden active">
+<div class="panel-content space-y-3 flex flex-col flex-1 min-h-0 overflow-hidden">
+<div class="w-full p-0 overflow-hidden flex-1 flex flex-col min-h-0 relative gap-2 sub-panel active overflow-hidden">
+<div class="panel-header border-l-ebs-orange pl-2 mb-0">
+<div class="flex items-center mb-2 overflow-hidden">
+<h1 class="text-[13px] font-bold">CSS: Extract css href</h1>
+</div>
+</div>
+
+<div class="demo bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 p-2 w-full flex-1 flex flex-col min-h-0 items-center justify-center overflow-hidden">
+<button class="upload-btn flex-1 flex-col gap-3">
+<i class="fas fa-upload text-[29px] text-gray-600 dark:text-gray-400"></i>
+ <span>Upload</span>
+ </button>
+<pre id="extracted" class="flex-1 size-full p-2 bg-gradient-to-r from-ebs-orange-light/10 to-ebs-orange-dark/10 rounded border border-ebs-orange/30 overflow-y-auto hidden"><code></code></pre>
+</div>
+
+<div class="code bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 px-2 py-1 flex-0 flex flex-col overflow-hidden">
+<div class="p-1 rounded flex-1 min-h-0">
+<button class="jfr-btn small" disabled>EXTRACT</button>
+</div>
+</div>
+<div class="sub-overlay absolute inset-0 dark:bg-white bg-gray-800"></div>
+</div>
+
+<div class="w-full p-0 overflow-hidden flex-1 flex flex-col min-h-0 relative gap-2 sub-panel">
+<div class="panel-header border-l-ebs-orange pl-2 mb-0">
+<div class="flex items-center mb-2 overflow-hidden">
+<h1 class="text-[13px] font-bold">Fetch: Merge all and download</h1>
+</div>
+</div>
+
+<div class="demo bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 p-2 w-full flex-1 flex flex-col items-center justify-end overflow-hidden">
+<input id="baseUrl" type="url" placeholder="Optional base URL for relative links (e.g. https://example.com/)" class="w-full mb-2 px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 outline-none focus:border-ebs-orange">
+<pre id="fetched" class="flex-1 size-full p-2 bg-gradient-to-r from-ebs-orange-light/10 to-ebs-orange-dark/10 rounded border border-ebs-orange/30 overflow-y-auto mb-2"><code></code></pre>
+<div class="bevel-window-outer">
+<div class="bevel-window-inner">
+<div id="progress"></div>
+</div>
+</div>
+</div>
+
+<div class="code bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 px-2 py-1 flex-0 flex flex-col overflow-hidden">
+<div class="flex justify-between gap-2 p-1 rounded flex-1 min-h-0">
+<button class="jfr-btn small" disabled>Fetch CSS</button>
+<button class="jfr-btn small" disabled>Merge</button>
+<button class="jfr-btn small" disabled>Download</button>
+</div>
+</div>
+<div class="sub-overlay absolute inset-0 bg-white dark:bg-gray-800"></div>
+
+</div>
+</div>
+</div>
+
+
+</main>
+</div>
+
+<footer class="fixed bottom-0 left-0 right-0 h-10 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between px-3 z-30">
+<div class="flex items-center space-x-2">
+  <div class="w-5 h-5 rounded-full flex items-center justify-center">
+    <i class="fas fa-clock text-gray-800 dark:text-white text-2xs"></i>
+  </div>
+<div id="live-clock" class="flex items-center text-2xs font-medium text-gray-800 dark:text-gray-200 tabular-nums">
+  <span id="clock-hh" class="px-0.5">00</span>
+  <span class="opacity-50 animate-pulse">:</span>
+  <span id="clock-mm" class="px-0.5">00</span>
+  <span class="opacity-50 animate-pulse">:</span>
+  <span id="clock-ss" class="px-0.5">00</span>
+  <span id="clock-ampm" class="ml-1 text-[8px] uppercase tracking-wider opacity-80">AM</span>
+</div>
+</div>
+
+<button id="copy" class="text-2xs text-gray-400" disabled>
+<span class="text-ebs-orange">copy</span>
+<span>Merged</span>
+</button>
+</footer>
+
+<script>
+function updateClock() {
+  const now = new Date();
+  let hours = now.getHours();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+
+  const hh = String(hours).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const ss = String(now.getSeconds()).padStart(2, '0');
+
+  const elHH = document.getElementById('clock-hh');
+  const elMM = document.getElementById('clock-mm');
+  const elSS = document.getElementById('clock-ss');
+  const elAMPM = document.getElementById('clock-ampm');
+
+  if (elHH && elMM && elSS && elAMPM) {
+    elHH.textContent = hh;
+    elMM.textContent = mm;
+    elSS.textContent = ss;
+    elAMPM.textContent = ampm;
+  }
+}
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+<script type="module">
+/* =========================================================
+   CSS href extractor module (inlined)
+   ========================================================= */
+// const test = "https://css-fetch-proxy.vercel.app/api/proxy?url=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+
+
+const PROXY_BASE = 'https://css-fetch-proxy.vercel.app/api/proxy';
+
+const STYLESHEET_REL_RE = /(?:^|\s)stylesheet(?:\s|$)/i;
+
+function isStylesheetLink(link) {
+  const rel = link.getAttribute('rel');
+  return typeof rel === 'string' && STYLESHEET_REL_RE.test(rel);
+}
+
+function toAbsoluteUrl(href, base) {
+  if (!base) return href;
+  try { return new URL(href, base).href; } catch { return href; }
+}
+
+function resolveBaseUrl(doc, fallbackBase) {
+  const baseEl = doc.querySelector('base[href]');
+  if (!baseEl) return fallbackBase;
+  const href = (baseEl.getAttribute('href') || '').trim();
+  if (!href) return fallbackBase;
+  return toAbsoluteUrl(href, fallbackBase);
+}
+
+async function inputToHtmlString(input) {
+  if (typeof input === 'string') return input;
+  if (typeof input === 'object' && input !== null) {
+    if (typeof input.text === 'function') return await input.text();
+    if (input instanceof ArrayBuffer) return new TextDecoder('utf-8').decode(input);
+    if (ArrayBuffer.isView(input)) return new TextDecoder('utf-8').decode(input);
+    if (typeof FileReader !== 'undefined' && typeof input.size === 'number') {
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(input);
+      });
+    }
+  }
+  throw new TypeError('Unsupported input: expected File, Blob, string, ArrayBuffer, or Document.');
+}
+
+async function inputToDocument(input) {
+  if (typeof Document !== 'undefined' && input instanceof Document) return input;
+  const html = await inputToHtmlString(input);
+  return new DOMParser().parseFromString(html, 'text/html');
+}
+
+function collectStylesheetUrls(doc, opts) {
+  const { baseUrl, absolute = true, includeDataUrls = true, dedupe = false } = opts;
+  const fallbackBase = baseUrl ?? (typeof document !== 'undefined' ? document.baseURI : undefined);
+  const base = resolveBaseUrl(doc, fallbackBase);
+  const urls = [];
+  const seen = dedupe ? new Set() : null;
+
+  for (const link of doc.querySelectorAll('link[rel]')) {
+    if (!isStylesheetLink(link)) continue;
+    const rawHref = (link.getAttribute('href') || '').trim();
+    if (!rawHref || rawHref === '#') continue;
+    if (!includeDataUrls && rawHref.toLowerCase().startsWith('data:')) continue;
+
+    const value = absolute ? toAbsoluteUrl(rawHref, base) : rawHref;
+    if (seen) {
+      if (seen.has(value)) continue;
+      seen.add(value);
+    }
+    urls.push(value);
+  }
+  return urls;
+}
+
+async function extractStylesheetUrls(input, options = {}) {
+  const { asJson = false, ...rest } = options;
+  const doc = await inputToDocument(input);
+  const urls = collectStylesheetUrls(doc, rest);
+  return asJson ? JSON.stringify(urls) : urls;
+}
+
+/* =========================================================
+   UI wiring
+   ========================================================= */
+const uploadBtn       = document.querySelector('.upload-btn');
+const uploadLabel     = uploadBtn.querySelector('span');
+const uploadIcon      = uploadBtn.querySelector('i');
+const jfrButtons      = document.querySelectorAll('#panel-1 .jfr-btn.small');
+const extractBtn      = jfrButtons[0];
+const fetchBtn        = jfrButtons[1];
+const mergeBtn        = jfrButtons[2];
+const downloadBtn     = jfrButtons[3];
+const extractedPre    = document.getElementById('extracted');
+const extractedCode   = extractedPre.querySelector('code');
+const fetchedPre      = document.getElementById('fetched');
+const fetchedCode     = fetchedPre.querySelector('code');
+const progressEl      = document.getElementById('progress');
+const baseUrlInput    = document.getElementById('baseUrl');
+const subPanels       = document.querySelectorAll('#panel-1 .sub-panel');
+const themeToggle     = document.getElementById('themeToggle');
+const themeIcon       = document.getElementById('themeIcon');
+const copyBtn         = document.getElementById('copy');
+
+let uploadedFile   = null;
+let stylesheetUrls = [];
+let fetchedSheets  = [];   /* { raw, resolved, text } | { raw, resolved, error } */
+let mergedCss      = '';
+let isFetching     = false;
+
+/* --- hidden file input --- */
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = '.html,.htm,text/html';
+fileInput.style.display = 'none';
+document.body.appendChild(fileInput);
+
+/* --- helpers --- */
+function setActivePanel(index) {
+  subPanels.forEach((p, i) => p.classList.toggle('active', i === index));
+}
+
+function displayUrl(u) {
+  return u.length > 110 ? u.slice(0, 107) + '…' : u;
+}
+
+function logLine(line) {
+  fetchedCode.textContent += line + '\n';
+  fetchedPre.scrollTop = fetchedPre.scrollHeight;
+}
+
+function resolveUrl(href, baseUrl) {
+  if (href.toLowerCase().startsWith('data:')) return href;
+  if (href.startsWith('//')) return location.protocol + href;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href;
+  if (!baseUrl) return null;
+  try { return new URL(href, baseUrl).href; } catch { return null; }
+}
+
+function dataUriToBlob(dataUri) {
+  const comma = dataUri.indexOf(',');
+  const meta  = dataUri.slice(0, comma);
+  const data  = dataUri.slice(comma + 1);
+  const mime  = (meta.match(/data:([^;]+)/) || [])[1] || 'text/css';
+  const isBase64 = /;base64/i.test(meta);
+  if (isBase64) {
+    const bin = atob(data);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  return new Blob([decodeURIComponent(data)], { type: mime });
+}
+
+function triggerDownload(blob, filename) {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function buildMergedFilename() {
+  const base = (uploadedFile?.name || 'styles')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\\/:*?"<>|]/g, '_');
+  return `${base}-merged.css`;
+}
+
+/* reset downstream stages (merge/download/copy) */
+function resetMergedState() {
+  mergedCss = '';
+  downloadBtn.disabled = true;
+  copyBtn.disabled = true;
+}
+
+/* --- upload --- */
+uploadBtn.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+  uploadedFile = file;
+
+  const shortName = file.name.length > 22 ? file.name.slice(0, 19) + '…' : file.name;
+  uploadLabel.textContent = shortName;
+  uploadIcon.className = 'fas fa-file-code text-[29px] text-gray-600 dark:text-gray-400';
+
+  /* reset ALL downstream state */
+  stylesheetUrls = [];
+  fetchedSheets  = [];
+  extractedPre.classList.add('hidden');
+  extractedCode.textContent = '';
+  fetchedCode.textContent = '';
+  progressEl.style.width = '0%';
+  extractBtn.disabled  = false;
+  fetchBtn.disabled    = true;
+  mergeBtn.disabled    = true;
+  resetMergedState();
+  setActivePanel(0);
+});
+
+/* --- extract --- */
+extractBtn.addEventListener('click', async () => {
+  if (!uploadedFile) return;
+  extractBtn.disabled = true;
+  try {
+    const urls = await extractStylesheetUrls(uploadedFile, {
+      absolute: false,
+      includeDataUrls: true,
+      dedupe: true
+    });
+
+    stylesheetUrls = urls;
+    fetchedSheets  = [];
+    fetchedCode.textContent = '';
+    progressEl.style.width = '0%';
+    mergeBtn.disabled = true;
+    resetMergedState();
+
+    extractedCode.textContent = urls.length
+      ? urls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${displayUrl(u)}`).join('\n')
+      : '(no stylesheet links found)';
+    extractedPre.classList.remove('hidden');
+    uploadBtn.classList.add('hidden');
+
+    fetchBtn.disabled = urls.length === 0;
+
+    setActivePanel(1);
+  } catch (err) {
+    extractedCode.textContent = 'Error: ' + err.message;
+    extractedPre.classList.remove('hidden');
+    uploadBtn.classList.add('hidden');
+  } finally {
+    extractBtn.disabled = false;
+  }
+});
+
+/* --- fetch css (load every sheet into memory) --- */
+fetchBtn.addEventListener('click', async () => {
+  if (isFetching || !stylesheetUrls.length) return;
+  isFetching = true;
+  fetchBtn.disabled = true;
+  mergeBtn.disabled = true;
+  fetchedSheets = [];
+  fetchedCode.textContent = '';
+  progressEl.style.width = '0%';
+  resetMergedState();
+
+  const baseUrl = (baseUrlInput.value || '').trim();
+  const total = stylesheetUrls.length;
+  let ok = 0, fail = 0;
+
+  logLine(`Fetching ${total} stylesheet(s)…`);
+
+  for (let i = 0; i < total; i++) {
+    const raw = stylesheetUrls[i];
+    const resolved = resolveUrl(raw, baseUrl);
+    const tag = `[${i + 1}/${total}]`;
+
+    if (!resolved) {
+      fail++;
+      fetchedSheets.push({ raw, resolved: null, error: 'Unresolved (relative URL, no base provided)' });
+      logLine(`✗ ${displayUrl(raw)} → skipped: relative URL, no base URL provided`);
+      progressEl.style.width = `${((i + 1) / total) * 100}%`;
+      continue;
+    }
+
+    try {
+      let text;
+      if (resolved.toLowerCase().startsWith('data:')) {
+        text = await dataUriToBlob(resolved).text();
+      } else {
+        // const res = await fetch(resolved, { mode: 'cors', credentials: 'omit' });
+        const proxyUrl = `${PROXY_BASE}?url=${encodeURIComponent(resolved)}`;
+        const res = await fetch(proxyUrl, { method: 'GET' });
+        
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        text = await res.text();
+      }
+      ok++;
+      fetchedSheets.push({ raw, resolved, text });
+      logLine(`✓ ${displayUrl(resolved)} (${text.length} chars)`);
+    } catch (err) {
+      fail++;
+      fetchedSheets.push({ raw, resolved, error: err.message });
+      logLine(`✗ ${displayUrl(resolved)} → ${err.message}`);
+    }
+    progressEl.style.width = `${((i + 1) / total) * 100}%`;
+  }
+
+  logLine(`\nFetched ${ok}/${total} sheet(s), ${fail} failed. Ready to merge.`);
+  isFetching = false;
+  fetchBtn.disabled = false;
+  mergeBtn.disabled = ok === 0;
+});
+
+/* --- merge (combine in-memory fetched sheets into #fetched) --- */
+mergeBtn.addEventListener('click', () => {
+  if (!fetchedSheets.length) return;
+
+  const parts = [];
+  let ok = 0, fail = 0;
+
+  fetchedSheets.forEach((s, i) => {
+    const tag = `[${i + 1}/${fetchedSheets.length}]`;
+    if (s.error) {
+      fail++;
+      parts.push(`/* ===== ${tag} FAILED: ${s.resolved || s.raw} — ${s.error} ===== */\n`);
+    } else {
+      ok++;
+      parts.push(`/* ===== ${tag} ${s.resolved} ===== */\n${s.text}\n`);
+    }
+  });
+
+  const header =
+    `/* CSS merged from ${uploadedFile?.name || 'input.html'} — ` +
+    `${ok} sheet(s) ok, ${fail} failed — ${new Date().toISOString()} */\n\n`;
+
+  mergedCss = header + parts.join('\n');
+
+  /* show merged CSS in #fetched (this is the preview of what gets downloaded/copied) */
+  fetchedCode.textContent = mergedCss;
+  fetchedPre.scrollTop = 0;
+
+  downloadBtn.disabled = false;
+  copyBtn.disabled = false;
+});
+
+/* --- download (save the already-merged CSS) --- */
+downloadBtn.addEventListener('click', () => {
+  if (!mergedCss) return;
+  triggerDownload(
+    new Blob([mergedCss], { type: 'text/css;charset=utf-8' }),
+    buildMergedFilename()
+  );
+});
+
+/* --- copy merged CSS to clipboard --- */
+copyBtn.addEventListener('click', async () => {
+  if (!mergedCss) return;
+
+  const spans = copyBtn.querySelectorAll('span');
+  const labelSpan = spans[1];
+  const originalText = labelSpan.textContent;
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(mergedCss);
+    } else {
+      /* fallback for non-secure contexts / older browsers */
+      const ta = document.createElement('textarea');
+      ta.value = mergedCss;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (!ok) throw new Error('execCommand copy failed');
+    }
+
+    labelSpan.textContent = 'Copied!';
+    copyBtn.disabled = true;
+    setTimeout(() => {
+      labelSpan.textContent = originalText;
+      copyBtn.disabled = false;
+    }, 1200);
+  } catch (err) {
+    labelSpan.textContent = 'Failed';
+    setTimeout(() => { labelSpan.textContent = originalText; }, 1500);
+  }
+});
+
+/* --- theme toggle --- */
+themeToggle.addEventListener('click', () => {
+  const root = document.documentElement;
+  const nowDark = root.classList.toggle('dark');
+  root.classList.toggle('light', !nowDark);
+  themeIcon.className = nowDark ? 'fas fa-moon' : 'fas fa-sun';
+});
+</script>
+</body>
+</html>
