@@ -613,3 +613,32 @@ width:0%;
 background: lightgreen;
 }
 
+/* =========================================
+   COPY BUTTON (footer) — disabled state
+   ========================================= */
+#copy {
+  cursor: pointer;
+  transition: opacity 0.2s ease, color 0.2s ease, filter 0.2s ease;
+}
+
+#copy:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  filter: grayscale(1);
+  pointer-events: not-allowed; /* overrides any parent pointer rules */
+}
+
+/* the inner "copy" span carries its own orange color —
+   dull it when the parent is disabled */
+#copy:disabled .text-ebs-orange {
+  color: var(--text-muted) !important;
+}
+
+/* optional hover cue only when enabled */
+#copy:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+#copy:not(:disabled):active {
+  transform: translateY(1px);
+}
