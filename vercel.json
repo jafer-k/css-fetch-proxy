@@ -1,17 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/proxy.js": {
-      "maxDuration": 30,
-      "memory": 512
-    }
+    "api/proxy.js": { "maxDuration": 30, "memory": 512 },
+    "api/zip.js":   { "maxDuration": 60, "memory": 1024 }
   },
   "headers": [
     {
       "source": "/api/(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Allow-Methods", "value": "GET, HEAD, OPTIONS" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, HEAD, OPTIONS" },
         { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept" }
       ]
     }
