@@ -26,6 +26,13 @@
   }
 </script>
 <link rel="stylesheet" href="cssFetch.css">
+<style>
+.sub-overlay {
+opacity: 0;
+display: none;
+visibility: hidden;
+}
+</style>
 </head>
 
 <body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 overflow-hidden h-full">
@@ -45,7 +52,7 @@
 </div>
 </header>
 
-<div class="flex pt-9 pb-9 h-full overflow-hidden">
+<div class="flex pt-9 pb-5 h-full overflow-hidden">
 <main class="flex-1 min-h-0 overflow-hidden p-3">
 
 <div id="panel-1" class="panel h-full flex-col min-h-0 overflow-hidden active">
@@ -53,7 +60,7 @@
 <div class="w-full p-0 overflow-hidden flex-1 flex flex-col min-h-0 relative gap-2 sub-panel active overflow-hidden">
 <div class="panel-header border-l-ebs-orange pl-2 mb-0">
 <div class="flex items-center mb-2 overflow-hidden">
-<h1 class="text-[13px] font-bold">CSS: Extract css href</h1>
+<h1 class="text-[13px] font-bold">Extract, Fetch and Download ZIP</h1>
 </div>
 </div>
 
@@ -66,8 +73,10 @@
 </div>
 
 <div class="code bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 px-2 py-1 flex-0 flex flex-col overflow-hidden">
-<div class="p-1 rounded flex-1 min-h-0">
-<button class="jfr-btn small" disabled>EXTRACT</button>
+<div class="flex justify-between gap-1 p-1 rounded flex-1 min-h-0">
+<button id="extractBtn" class="jfr-btn small" disabled>EXTRACT</button>
+<button id="fetchBtn" class="jfr-btn small" disabled>Fetch</button>
+<button id="zipBtn" class="jfr-btn small" disabled>Zip</button>
 </div>
 </div>
 <div class="sub-overlay absolute inset-0 dark:bg-white bg-gray-800"></div>
@@ -76,7 +85,7 @@
 <div class="w-full p-0 overflow-hidden flex-1 flex flex-col min-h-0 relative gap-2 sub-panel">
 <div class="panel-header border-l-ebs-orange pl-2 mb-0">
 <div class="flex items-center mb-2 overflow-hidden">
-<h1 class="text-[13px] font-bold">Fetch: Merge all and download</h1>
+<h1 class="text-[13px] font-bold">Merge, Copy and Download Merged</h1>
 </div>
 </div>
 
@@ -92,10 +101,9 @@
 
 <div class="code bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 px-2 py-1 flex-0 flex flex-col overflow-hidden">
 <div class="flex justify-between gap-1 p-1 rounded flex-1 min-h-0">
-<button class="jfr-btn small" disabled>Fetch CSS</button>
-<button class="jfr-btn small" disabled>Merge</button>
-<button class="jfr-btn small" disabled>Assets</button>
-<button class="jfr-btn small" disabled>Download</button>
+<button id="mergeBtn" class="jfr-btn small" disabled>Merge</button>
+<button id="assetsBtn" class="jfr-btn small" disabled>Assets</button>
+<button id="downloadBtn" class="jfr-btn small" disabled>Download</button>
 </div>
 </div>
 <div class="sub-overlay absolute inset-0 bg-white dark:bg-gray-800"></div>
@@ -108,7 +116,7 @@
 </main>
 </div>
 
-<footer class="fixed bottom-0 left-0 right-0 h-10 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between px-3 z-30">
+<footer class="fixed bottom-0 left-0 right-0 h-6 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between px-3 z-30">
 <div class="flex items-center space-x-2">
   <div class="w-5 h-5 rounded-full flex items-center justify-center">
     <i class="fas fa-clock text-gray-800 dark:text-white text-2xs"></i>
@@ -162,6 +170,7 @@ setInterval(updateClock, 1000);
    CSS href extractor module (inlined)
    ========================================================= */
 const PROXY_BASE = 'https://css-fetch-proxy.vercel.app/api/proxy';
+const ZIP_ENDPOINT = PROXY_BASE.replace(/\/proxy$/, '/zip');
 
 const STYLESHEET_REL_RE = /(?:^|\s)stylesheet(?:\s|$)/i;
 
@@ -235,6 +244,48 @@ async function extractStylesheetUrls(input, options = {}) {
   const doc = await inputToDocument(input);
   const urls = collectStylesheetUrls(doc, rest);
   return asJson ? JSON.stringify(urls) : urls;
+}
+
+
+async function downloadZipOfFetchedSheets() {
+  const ok = fetchedSheets.filter(s => !s.error && s.resolved);
+  if (!ok.length) {
+    logLine('No successfully fetched sheets to zip.');
+    return;
+  }
+  
+  const folderName = (uploadedFile?.name || 'stylesheets')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[\\/:*?"<>|]/g, '_') || 'stylesheets';
+  
+  logLine(`\nRequesting zip of ${ok.length} sheet(s)…`);
+  
+  try {
+    const res = await fetch(ZIP_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        urls: ok.map(s => s.resolved),
+        folderName,
+      }),
+    });
+    
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    
+    const fileCount = Number(res.headers.get('X-File-Count') || ok.length);
+    const errCount = Number(res.headers.get('X-Error-Count') || 0);
+    const blob = await res.blob();
+    
+    triggerDownload(blob, `${folderName}.zip`);
+    
+    logLine(`✓ ${folderName}.zip — ${fileCount} file(s)` +
+      (errCount ? `, ${errCount} failure(s) recorded in _errors.txt` : ''));
+  } catch (err) {
+    logLine(`✗ Zip failed: ${err.message}`);
+  }
 }
 
 /* =========================================================
@@ -422,11 +473,20 @@ const uploadBtn       = document.querySelector('.upload-btn');
 const uploadLabel     = uploadBtn.querySelector('span');
 const uploadIcon      = uploadBtn.querySelector('i');
 const jfrButtons      = document.querySelectorAll('#panel-1 .jfr-btn.small');
-const extractBtn      = jfrButtons[0];
-const fetchBtn        = jfrButtons[1];
-const mergeBtn        = jfrButtons[2];
-const assetsBtn       = jfrButtons[3];
-const downloadBtn     = jfrButtons[4];
+//const extractBtn      = jfrButtons[0];
+//const fetchBtn        = jfrButtons[1];
+//const mergeBtn        = jfrButtons[2];
+//const assetsBtn       = jfrButtons[3];
+//const downloadBtn     = jfrButtons[4];
+//const zipBtn     = jfrButtons[4];
+
+const extractBtn = document.getElementById('extractBtn');
+const fetchBtn = document.getElementById('fetchBtn');
+const mergeBtn = document.getElementById('mergeBtn');
+const assetsBtn = document.getElementById('assetsBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const zipBtn = document.getElementById('zipBtn');
+
 const extractedPre    = document.getElementById('extracted');
 const extractedCode   = extractedPre.querySelector('code');
 const fetchedPre      = document.getElementById('fetched');
@@ -451,6 +511,81 @@ fileInput.type = 'file';
 fileInput.accept = '.html,.htm,text/html';
 fileInput.style.display = 'none';
 document.body.appendChild(fileInput);
+
+function getByteSize(input) {
+  if (input == null) return 0;
+  if (typeof input === 'string') {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(input).length;
+    return new Blob([input]).size;
+  }
+  if (input instanceof Blob) return input.size;
+  if (input instanceof ArrayBuffer) return input.byteLength;
+  if (ArrayBuffer.isView(input)) return input.byteLength;
+  throw new TypeError('getByteSize: unsupported input type');
+}
+
+function getSheetSize(sheet) {
+  if (!sheet || sheet.error) return 0;
+  return getByteSize(sheet.text || '');
+}
+
+function formatBytes(bytes, decimals = 1) {
+  if (!bytes || bytes < 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const v = bytes / Math.pow(1024, i);
+  return `${v.toFixed(i === 0 ? 0 : decimals)} ${units[i]}`;
+}
+
+function summarizeSheetSizes(sheets) {
+  let total = 0;
+  const rows = [];
+  for (const s of sheets || []) {
+    if (!s) continue;
+    const ok = !s.error && typeof s.text === 'string';
+    const size = ok ? getByteSize(s.text) : 0;
+    total += size;
+    rows.push({
+      url: s.resolved || s.raw || '',
+      size,
+      readable: ok ? formatBytes(size) : '—',
+      error: !!s.error,
+    });
+  }
+  return { total, readable: formatBytes(total), rows };
+}
+
+function getFilenameFromUrl(url, options = {}) {
+  const { fallback = 'asset', defaultExt = '', decode = true } = options;
+  
+  if (typeof url !== 'string' || !url.trim()) return fallback + defaultExt;
+  
+  let pathname;
+  try {
+    const u = new URL(url, 'https://placeholder.local/');
+    pathname = u.pathname;
+    if (u.protocol === 'data:' || u.protocol === 'blob:') {
+      return fallback + (defaultExt || '.bin');
+    }
+  } catch {
+    pathname = url;
+  }
+  
+  const lastSegment = pathname.split(/[/\\]/).pop() || '';
+  
+  if (!lastSegment) return fallback + defaultExt;
+  
+  let name = lastSegment;
+  if (decode) {
+    try { name = decodeURIComponent(name); } catch {}
+  }
+  
+  if (defaultExt && !/\.[a-z0-9]{1,8}$/i.test(name)) {
+    name += defaultExt;
+  }
+  
+  return name;
+}
 
 /* --- helpers --- */
 function setActivePanel(index) {
@@ -539,6 +674,7 @@ fileInput.addEventListener('change', () => {
   extractBtn.disabled  = false;
   fetchBtn.disabled    = true;
   mergeBtn.disabled    = true;
+  zipBtn.disabled    = true;
   resetMergedState();
   resetAssetsState();
   setActivePanel(0);
@@ -560,24 +696,24 @@ extractBtn.addEventListener('click', async () => {
     fetchedCode.textContent = '';
     progressEl.style.width = '0%';
     mergeBtn.disabled = true;
+    zipBtn.disabled = true;
     resetMergedState();
     resetAssetsState();
 
     extractedCode.textContent = urls.length
-      ? urls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${displayUrl(u)}`).join('\n')
+      ? urls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${getFilenameFromUrl(displayUrl(u))}`).join('\n')
       : '(no stylesheet links found)';
     extractedPre.classList.remove('hidden');
     uploadBtn.classList.add('hidden');
 
     fetchBtn.disabled = urls.length === 0;
-
     setActivePanel(1);
   } catch (err) {
     extractedCode.textContent = 'Error: ' + err.message;
     extractedPre.classList.remove('hidden');
     uploadBtn.classList.add('hidden');
   } finally {
-    extractBtn.disabled = false;
+    extractBtn.disabled  = true;
   }
 });
 
@@ -587,6 +723,7 @@ fetchBtn.addEventListener('click', async () => {
   isFetching = true;
   fetchBtn.disabled = true;
   mergeBtn.disabled = true;
+  zipBtn.disabled = true;
   fetchedSheets = [];
   fetchedCode.textContent = '';
   progressEl.style.width = '0%';
@@ -607,37 +744,47 @@ fetchBtn.addEventListener('click', async () => {
     if (!resolved) {
       fail++;
       fetchedSheets.push({ raw, resolved: null, error: 'Unresolved (relative URL, no base provided)' });
-      logLine(`✗ ${displayUrl(raw)} → skipped: relative URL, no base URL provided`);
+      logLine(`✗ ${getFilenameFromUrl(displayUrl(raw))} → skipped: relative URL, no base URL provided`);
       progressEl.style.width = `${((i + 1) / total) * 100}%`;
       continue;
     }
 
     try {
       let text;
+      let size;
       if (resolved.toLowerCase().startsWith('data:')) {
         text = await dataUriToBlob(resolved).text();
+        size = formatBytes(getByteSize(text));
       } else {
         const proxyUrl = `${PROXY_BASE}?url=${encodeURIComponent(resolved)}`;
         const res = await fetch(proxyUrl, { method: 'GET' });
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         text = await res.text();
+        size = formatBytes(getByteSize(text));
       }
       ok++;
-      fetchedSheets.push({ raw, resolved, text });
-      logLine(`✓ ${displayUrl(resolved)} (${text.length} chars)`);
+      // fetchedSheets.push({ raw, resolved, text });
+      fetchedSheets.push({ raw, resolved, text, size });
+      
+      // logLine(`✓ ${getFilenameFromUrl(displayUrl(resolved))} (${text.length} chars)`);
+      logLine(`✓ ${getFilenameFromUrl(displayUrl(resolved))} (${size})`);
+      
     } catch (err) {
       fail++;
       fetchedSheets.push({ raw, resolved, error: err.message });
-      logLine(`✗ ${displayUrl(resolved)} → ${err.message}`);
+      logLine(`✗ ${getFilenameFromUrl(displayUrl(resolved))} → ${err.message}`);
     }
     progressEl.style.width = `${((i + 1) / total) * 100}%`;
   }
-
+  const { readable, rows } = summarizeSheetSizes(fetchedSheets);
+  logLine(`\nTotal payload: ${readable} across ${rows.filter(r => !r.error).length} sheet(s).`);
   logLine(`\nFetched ${ok}/${total} sheet(s), ${fail} failed. Ready to merge or extract assets.`);
+  
   isFetching = false;
-  fetchBtn.disabled = false;
+  fetchBtn.disabled = true;
   mergeBtn.disabled = ok === 0;
   assetsBtn.disabled = ok === 0;
+  zipBtn.disabled = ok === 0;
 });
 
 /* --- merge --- */
@@ -668,6 +815,7 @@ mergeBtn.addEventListener('click', () => {
 
   downloadBtn.disabled = false;
   copyBtn.disabled = false;
+  mergeBtn.disabled = true;
 });
 
 /* --- assets --- */
@@ -713,6 +861,8 @@ downloadBtn.addEventListener('click', () => {
     buildMergedFilename()
   );
 });
+
+zipBtn.addEventListener('click', downloadZipOfFetchedSheets);
 
 /* --- copy merged CSS to clipboard --- */
 copyBtn.addEventListener('click', async () => {
