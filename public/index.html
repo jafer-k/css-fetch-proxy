@@ -77,6 +77,7 @@ visibility: hidden;
 <button id="extractBtn" class="jfr-btn small" disabled>EXTRACT</button>
 <button id="fetchBtn" class="jfr-btn small" disabled>Fetch</button>
 <button id="zipBtn" class="jfr-btn small" disabled>Zip</button>
+<button id="copyExtractedBtn" class="jfr-btn small" disabled>Copy</button>
 </div>
 </div>
 <div class="sub-overlay absolute inset-0 dark:bg-white bg-gray-800"></div>
@@ -117,7 +118,7 @@ visibility: hidden;
 </div>
 
 <footer class="fixed bottom-0 left-0 right-0 h-6 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between px-3 z-30">
-<div class="flex items-center space-x-2">
+<div class="flex items-center space-x-1">
   <div class="w-5 h-5 rounded-full flex items-center justify-center">
     <i class="fas fa-clock text-gray-800 dark:text-white text-2xs"></i>
   </div>
@@ -130,10 +131,12 @@ visibility: hidden;
   <span id="clock-ampm" class="ml-1 text-[8px] uppercase tracking-wider opacity-80">AM</span>
 </div>
 </div>
+
 <a href="viggle.html" class="text-2xs text-gray-400" disabled>
 <span class="text-ebs-orange">Open</span>
 <span>Viggle</span>
 </a>
+
 <button id="copy" class="text-2xs text-gray-400" disabled>
 <span class="text-ebs-orange">copy</span>
 <span>Merged</span>
@@ -168,7 +171,84 @@ updateClock();
 setInterval(updateClock, 1000);
 </script>
 
+<script>
+window.dldViggle = [];
+window.newViggle = [];
+
+function diffUrls(newList, oldList) {
+  const oldSet = new Set(oldList || []);
+  const seen = new Set();
+  const result = [];
+  for (const url of newList || []) {
+    if (typeof url !== 'string') continue;
+    if (oldSet.has(url)) continue;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    result.push(url);
+  }
+  return result;
+}
+function extractNewViggle() {
+return diffUrls(window.newViggle, window.dldViggle);
+}
+
+const downloadedViggle = [
+  "https://viggle.ai/meme/app/assets/Video-CunrSJ3y.css",
+  "https://viggle.ai/meme/app/assets/index-hlhbJttU.css",
+  "https://viggle.ai/meme/app/assets/IconButton-oKFpvIVm.css",
+  "https://viggle.ai/meme/app/assets/Dialog-P7r2kCc9.css",
+  "https://viggle.ai/meme/app/assets/Sheet-CdhVGhsM.css",
+  "https://viggle.ai/meme/app/assets/Button-BAPD2_zQ.css",
+  "https://viggle.ai/meme/app/assets/mats-2PkJUApd.css",
+  "https://viggle.ai/meme/app/assets/Spinner-KH0R9Q_l.css",
+  "https://viggle.ai/meme/app/assets/Switch-CZdjdW6B.css",
+  "https://viggle.ai/meme/app/assets/GenerationGlow-DvAwTd6U.css",
+  "https://viggle.ai/meme/app/assets/Popover-DJ3AvygU.css",
+  "https://viggle.ai/meme/app/assets/NavItem-BMtaAJp8.css",
+  "https://viggle.ai/meme/app/assets/SegmentedControl-B9QlKzpF.css",
+  "https://viggle.ai/meme/app/assets/Panes-asuFNDKS.css",
+  "https://viggle.ai/meme/app/assets/Textarea-CvXUu8hy.css",
+  "https://viggle.ai/meme/app/assets/Select-mz9TSY1v.css",
+  "https://viggle.ai/meme/app/assets/Checkbox-BgtYy4xd.css",
+  "https://viggle.ai/meme/app/assets/ModelMark-D1Jtqq0T.css",
+  "https://viggle.ai/meme/app/assets/MixV5Comparison-BbMogU3M.css",
+  "https://viggle.ai/meme/app/assets/NewUserOffer-Cb1VCA3K.css",
+  "https://viggle.ai/meme/app/assets/UpgradePlanDialog-DtsDhNGT.css",
+  "https://viggle.ai/meme/app/assets/collapse-D53ZmTHq.css",
+  "https://viggle.ai/meme/app/assets/RemakeLayout-BFAJZyQh.css",
+  "https://viggle.ai/meme/app/assets/route-BjrI0b95.css",
+  "https://viggle.ai/meme/app/assets/ControlRow-DmqtF54E.css",
+  "https://viggle.ai/meme/app/assets/Tabs-CoDMEYZ0.css",
+  "https://viggle.ai/meme/app/assets/TagOverflowBar-CnpQNzAi.css",
+  "https://viggle.ai/meme/app/assets/LibraryModal-CCEYwiTn.css",
+  "https://viggle.ai/meme/app/assets/ModelPicker-cCpxSc7R.css",
+  "https://viggle.ai/meme/app/assets/ModelField-L5zvWNKP.css",
+  "https://viggle.ai/meme/app/assets/GenerateButton-CoXzqNVQ.css",
+  "https://viggle.ai/meme/app/assets/VideoStorageBanner-C0bcGMOj.css",
+  "https://viggle.ai/meme/app/assets/MobileTopNav-BmCxekDs.css",
+  "https://viggle.ai/meme/app/assets/MediaUploadCard-Cb4MsQjS.css",
+  "https://viggle.ai/meme/app/assets/MotionUploadField-Dp8VDlwE.css",
+  "https://viggle.ai/meme/app/assets/mix--DEwiIz5.css",
+  "https://viggle.ai/meme/app/assets/masonry-PI8bwwB0.css",
+  "https://viggle.ai/meme/app/assets/community-GSEZ9d6H.css",
+  "https://viggle.ai/meme/app/assets/TemplateCover-7yuxc9Rn.css",
+  "https://viggle.ai/meme/app/assets/MediaLightbox-D2CAzOCu.css",
+  "https://viggle.ai/meme/app/assets/shake-Dv3_Ec4z.css",
+  "https://viggle.ai/meme/app/assets/LibraryStage-IgkH5Y9P.css",
+  "https://viggle.ai/meme/app/assets/ViewerView-DRDOmx-r.css",
+  "https://viggle.ai/meme/app/assets/mix-BDV5jCZZ.css",
+  "https://viggle.ai/meme/app/assets/MediaTile-DzuLTXoF.css",
+  "https://viggle.ai/meme/app/assets/ModelPicker-BhNfApVU.css",
+  "https://viggle.ai/meme/app/assets/CanvasSearch-CtqtQVcO.css",
+  "https://viggle.ai/meme/app/assets/HeroTitle-B3rHWL2w.css",
+  "https://viggle.ai/meme/app/assets/MotionEditDialogs-BgICqEks.css",
+  "https://viggle.ai/meme/app/assets/MixView-C0n3Bm7b.css"
+];
+window.dldViggle = downloadedViggle;
+</script>
+
 <script type="module">
+const isViggle = true;
 /* =========================================================
    CSS href extractor module (inlined)
    ========================================================= */
@@ -291,6 +371,34 @@ async function downloadZipOfFetchedSheets() {
   }
 }
 
+async function copyExtracted() {
+  const extractedEl = document.getElementById('extracted');
+  if (!extractedEl) return false;
+  
+  const codeEl = extractedEl.querySelector('code');
+  const text = (codeEl ? codeEl.textContent : extractedEl.textContent) || '';
+  if (!text.trim()) return false;
+  
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (!ok) throw new Error('execCommand copy failed');
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 /* =========================================================
    CSS asset extractor module (inlined)
    ========================================================= */
@@ -336,8 +444,11 @@ function assetFindAtRule(css, idx) {
     if (c === '}') depth++;
     else if (c === '{') {
       if (depth === 0) {
-        const at = css.slice(0, j).match(/@([a-zA-Z-]+)[^{;]*$/);
-        return at ? at[1].toLowerCase() : null;
+        const head = css.slice(0, j);
+        const atIdx = head.lastIndexOf('@');
+        if (atIdx < 0) return null;
+        const nameMatch = head.slice(atIdx + 1).match(/^[a-zA-Z-]+/);
+        return nameMatch ? nameMatch[0].toLowerCase() : null;
       }
       depth--;
     }
@@ -489,6 +600,7 @@ const mergeBtn = document.getElementById('mergeBtn');
 const assetsBtn = document.getElementById('assetsBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const zipBtn = document.getElementById('zipBtn');
+const copyExtractedBtn = document.getElementById('copyExtractedBtn');
 
 const extractedPre    = document.getElementById('extracted');
 const extractedCode   = extractedPre.querySelector('code');
@@ -678,6 +790,7 @@ fileInput.addEventListener('change', () => {
   fetchBtn.disabled    = true;
   mergeBtn.disabled    = true;
   zipBtn.disabled    = true;
+  copyExtractedBtn.disabled = true;
   resetMergedState();
   resetAssetsState();
   setActivePanel(0);
@@ -706,18 +819,34 @@ extractBtn.addEventListener('click', async () => {
     extractedCode.textContent = urls.length
       ? urls.map((u, i) => `${String(i + 1).padStart(2, '0')}. ${getFilenameFromUrl(displayUrl(u))}`).join('\n')
       : '(no stylesheet links found)';
+     
     extractedPre.classList.remove('hidden');
     uploadBtn.classList.add('hidden');
 
     fetchBtn.disabled = urls.length === 0;
     setActivePanel(1);
+    if (isViggle){
+      window.newViggle = urls;
+      const onlyInNew = extractNewViggle();
+      stylesheetUrls = onlyInNew;
+    }
+    // console.log(onlyInNew);
+ 
   } catch (err) {
     extractedCode.textContent = 'Error: ' + err.message;
     extractedPre.classList.remove('hidden');
     uploadBtn.classList.add('hidden');
   } finally {
     extractBtn.disabled  = true;
+    copyExtractedBtn.disabled = false;
   }
+});
+
+copyExtractedBtn.addEventListener('click', async () => {
+  const ok = await copyExtracted();
+  const label = copyExtractedBtn.textContent;
+  copyExtractedBtn.textContent = ok ? 'Copied!' : 'Failed';
+  setTimeout(() => { copyExtractedBtn.textContent = label; }, 1200);
 });
 
 /* --- fetch css --- */
